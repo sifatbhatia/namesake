@@ -1,0 +1,105 @@
+using Microsoft.UI.Xaml;
+using Caption.App.Capture;
+using Caption.App.Native;
+using Caption.App.Services;
+
+namespace Caption.App;
+
+/// <summary>
+/// Caption is a tray resident: launching it opens no window, it just starts
+/// listening. The capture hotkeys, the tray menu and the card are the interface.
+/// </summary>
+public partial class App : Application
+{
+    public static Microsoft.UI.Dispatching.DispatcherQueue DispatcherQueue { get; private set; } = null!;
+
+    private static Mutex? _instanceMutex;
+    private NativeWindow? _nativeWindow;
+    private HotkeyService? _hotkeys;
+    private TrayService? _tray;
+
+    public App()
+    {
+        InitializeComponent();
+    }
+
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        // One Caption per machine: a second launch simply exits.
+        _instanceMutex = new Mutex(true, "Caption.App.SingleInstance", out var created);
+        if (!created)
+        {
+            Exit();
+            return;
+        }
+
+        DispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+
+        SettingsService.Instance.Load();
+
+        _nativeWindow = new NativeWindow();
+        _hotkeys = new HotkeyService(_nativeWindow);
+        _tray = new TrayService(_nativeWindow);
+
+        // Hidden verification path: caption.exe --selftest <folder> captures the
+        // screen, names it and saves — no UI, no card. Used by the smoke test.
+        var cmdline = Environment.GetCommandLineArgs();
+        var idx = Array.IndexOf(cmdline, "--selftest");
+        if (idx >= 0)
+        {
+            var folder = idx + 1 < cmdline.Length ? cmdline[idx + 1] : null;
+            _ = RunSelfTestAsync(folder);
+        }
+    }
+
+    private async Task RunSelfTestAsync(string? folderOverride)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(folderOverride))
+            {
+                SettingsService.Instance.Current.SaveFolder = folderOverride;
+            }
+
+            var frame = FreezeFrame.CaptureVirtualScreen();
+            if (frame == null)
+            {
+                WriteSelfTestResult("capture-failed");
+                return;
+            }
+
+            var (title, process) = WindowPicker.ForegroundInfo();
+            var ocrLines = await Caption.App.Naming.OcrService.ReadLinesAsync(frame);
+            var context = new Caption.Core.CaptureContext
+            {
+                WindowTitle = title,
+                ProcessName = process,
+                OcrLines = ocrLines,
+                TakenAt = DateTimeOffset.Now,
+            };
+            var name = Caption.Core.HeuristicNamer.Name(context);
+            var saved = await StorageService.SaveAsync(frame, name);
+            WriteSelfTestResult($"ok|{saved.BaseName}|{saved.Path}|title={title ?? ""}|proc={process ?? ""}|lines={ocrLines.Count}");
+        }
+        catch (Exception ex)
+        {
+            WriteSelfTestResult($"error|{ex.GetType().Name}|{ex.Message}");
+        }
+
+        // The selftest is a verification harness, not a residency: leave once done.
+        DispatcherQueue.TryEnqueue(() => Exit());
+        Environment.Exit(0);
+    }
+
+    private static void WriteSelfTestResult(string text)
+    {
+        try
+        {
+            var path = Path.Combine(Path.GetTempPath(), "caption-selftest.txt");
+            File.WriteAllText(path, text);
+        }
+        catch
+        {
+        }
+    }
+}

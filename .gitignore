@@ -1,0 +1,6 @@
+bin/
+obj/
+artifacts/
+caption-test/
+*.user
+.vs/
