@@ -5,58 +5,65 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Border x:Name="Card"
-            Width="368"
+            Width="300"
             VerticalAlignment="Top"
             Background="#F2232220"
             BorderBrush="#413F3A" BorderThickness="1"
             CornerRadius="12"
-            Padding="12">
-        <Grid ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+            Padding="10">
+        <Grid RowSpacing="9">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-            <!-- The capture itself, small. -->
-            <Border Grid.Column="0" CornerRadius="7" Width="104" Height="76">
-                <Image x:Name="Thumb" Stretch="UniformToFill" />
+            <!-- The capture is the hero: letterboxed honestly on the canvas colour,
+                 never cropped, never stretched. -->
+            <Border Grid.Row="0"
+                    Height="150"
+                    Background="#121110"
+                    CornerRadius="8"
+                    Padding="0">
+                <Image x:Name="Thumb" Stretch="Uniform" />
             </Border>
 
-            <Grid Grid.Column="1" RowSpacing="7">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+            <!-- The name — the whole point. Edit it and the file follows. -->
+            <TextBox x:Name="NameBox"
+                     Grid.Row="1"
+                     FontFamily="Cascadia Mono" FontSize="12.5"
+                     Foreground="#EFEBDF"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="2,1"
+                     KeyDown="NameBox_KeyDown"
+                     LostFocus="NameBox_LostFocus" />
 
-                <!-- The name — the whole point. Edit it and the file follows. -->
-                <TextBox x:Name="NameBox"
-                         Grid.Row="0"
-                         FontFamily="Cascadia Mono" FontSize="13"
-                         Foreground="#EFEBDF"
-                         Background="Transparent"
-                         BorderThickness="0"
-                         Padding="0,2"
-                         KeyDown="NameBox_KeyDown"
-                         LostFocus="NameBox_LostFocus" />
+            <!-- Hairline. -->
+            <Rectangle Grid.Row="2" Height="1" Fill="#302E2B" Margin="-10,0" />
 
-                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="2">
+            <!-- What you usually want next. The close button keeps its distance. -->
+            <Grid Grid.Row="3" Margin="0,-1,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="2">
                     <Button x:Name="CopyImageButton" Style="{StaticResource QuietButtonStyle}"
-                            Padding="7,4" Click="CopyImage_Click">
+                            Padding="7,3" Click="CopyImage_Click">
                         <TextBlock FontFamily="Cascadia Mono" FontSize="11.5" Foreground="#8DB8E8">copy</TextBlock>
                     </Button>
                     <Button x:Name="CopyTextButton" Style="{StaticResource QuietButtonStyle}"
-                            Padding="7,4" Click="CopyText_Click">
+                            Padding="7,3" Click="CopyText_Click">
                         <TextBlock FontFamily="Cascadia Mono" FontSize="11.5" Foreground="#9A978D">copy text</TextBlock>
                     </Button>
                     <Button x:Name="OpenButton" Style="{StaticResource QuietButtonStyle}"
-                            Padding="7,4" Click="Open_Click">
+                            Padding="7,3" Click="Open_Click">
                         <TextBlock FontFamily="Cascadia Mono" FontSize="11.5" Foreground="#9A978D">open</TextBlock>
                     </Button>
-                    <Button x:Name="CloseButton" Style="{StaticResource QuietButtonStyle}"
-                            Padding="7,4" Click="Close_Click">
-                        <TextBlock FontFamily="Cascadia Mono" FontSize="11.5" Foreground="#6E6C65">✕</TextBlock>
-                    </Button>
                 </StackPanel>
+                <Button x:Name="CloseButton" Style="{StaticResource QuietButtonStyle}"
+                        HorizontalAlignment="Right"
+                        Padding="7,3" Click="Close_Click">
+                    <TextBlock FontFamily="Cascadia Mono" FontSize="11.5" Foreground="#6E6C65">✕</TextBlock>
+                </Button>
             </Grid>
         </Grid>
     </Border>

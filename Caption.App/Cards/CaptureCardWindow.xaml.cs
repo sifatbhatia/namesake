@@ -16,7 +16,7 @@ namespace Caption.App.Cards;
 /// </summary>
 public sealed partial class CaptureCardWindow : Window
 {
-    private const int CardWidthDips = 368;
+    private const int CardWidthDips = 300;
 
     private CaptureOrchestrator.CaptureOutcome _outcome;
     private readonly DispatcherTimer _dismissTimer;
@@ -67,6 +67,7 @@ public sealed partial class CaptureCardWindow : Window
         Thumb.Source = bitmap;
 
         RootGrid().SizeChanged += (_, _) => PositionCard();
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => PositionCard());
 
         _dismissTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(9) };
         _dismissTimer.Tick += (_, _) =>
@@ -95,9 +96,14 @@ public sealed partial class CaptureCardWindow : Window
         if (GetMonitorInfoW(hMonitor, ref info)) work = info.rcWork;
         else work = new RECT { Left = 0, Top = 0, Right = 1920, Bottom = 1080 };
 
+        // ActualHeight lies during early layout — the window's own size constrains
+        // the very measurement we need. Measure-forcing at the card's fixed width
+        // is deterministic: DesiredSize is what the content wants, window or no window.
+        Card.Measure(new Windows.Foundation.Size(CardWidthDips, double.PositiveInfinity));
+        var desired = Card.DesiredSize;
         var scale = RootGrid().XamlRoot?.RasterizationScale ?? 1.0;
-        var widthPx = (int)Math.Round(Math.Max(Card.ActualWidth, CardWidthDips) * scale);
-        var heightPx = (int)Math.Round(Math.Max(Card.ActualHeight, 100) * scale);
+        var widthPx = (int)Math.Round(Math.Max(desired.Width, CardWidthDips) * scale);
+        var heightPx = (int)Math.Round(Math.Max(desired.Height, 100) * scale);
 
         const int margin = 14;
         var x = work.Right - widthPx - margin;
