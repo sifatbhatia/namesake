@@ -31,6 +31,7 @@ public sealed class Win32Overlay
     private nint _hwnd;
     private nint _dimmedBitmap, _brightBitmap;
     private nint _memDc;
+    private nint _compositeDc, _compositeBitmap; // everything renders offscreen, then presents in one blit
 
     private bool _dragging;
     private POINT _dragStart;
@@ -119,6 +120,16 @@ public sealed class Win32Overlay
         _memDc = CreateCompatibleDC(0);
         _brightBitmap = CreateBitmapFromPixels(_brightPixels, _sliceW, _sliceH);
         _dimmedBitmap = CreateBitmapFromPixels(DimCopy(_brightPixels), _sliceW, _sliceH);
+
+        // The composite buffer every frame is staged into — the only way to keep
+        // a layered drawing (dim, cutout, border, text) from flickering is to
+        // never let the screen see the layers.
+        var screenDc = GetDC(0);
+        _compositeDc = CreateCompatibleDC(screenDc);
+        _compositeBitmap = CreateCompatibleBitmap(screenDc, _sliceW, _sliceH);
+        ReleaseDC(0, screenDc);
+        if (_compositeDc != 0 && _compositeBitmap != 0)
+            SelectObject(_compositeDc, _compositeBitmap);
 
         // Band membership only sticks when asserted after the window exists.
         SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
@@ -303,9 +314,14 @@ public sealed class Win32Overlay
         var w = _sliceW;
         var h = _sliceH;
 
+        // Everything is staged into the composite buffer; the window itself only
+        // ever sees the finished frame. Drawing the layers straight onto the
+        // window is what made the drag flicker.
+        var target = _compositeDc != 0 ? _compositeDc : hdc;
+
         // 1. dimmed base
         var oldObj = SelectObject(_memDc, _dimmedBitmap);
-        BitBlt(hdc, 0, 0, w, h, _memDc, 0, 0, SRCCOPY);
+        BitBlt(target, 0, 0, w, h, _memDc, 0, 0, SRCCOPY);
 
         // 2. bright cutout: the drag selection, or the hovered window
         RECT? bright = null;
@@ -315,9 +331,9 @@ public sealed class Win32Overlay
         if (bright is RECT br && br.Width > 0 && br.Height > 0)
         {
             SelectObject(_memDc, _brightBitmap);
-            BitBlt(hdc, br.Left, br.Top, br.Width, br.Height, _memDc, br.Left, br.Top, SRCCOPY);
+            BitBlt(target, br.Left, br.Top, br.Width, br.Height, _memDc, br.Left, br.Top, SRCCOPY);
             SelectObject(_memDc, _dimmedBitmap);
-            DrawBorderRect(hdc, br, ColBorder, 2);
+            DrawBorderRect(target, br, ColBorder, 2);
 
             // 3. size chip hanging off the selection's bottom-right corner
             if (_hasSelection)
@@ -325,15 +341,19 @@ public sealed class Win32Overlay
                 var label = $"{_selection.Width} × {_selection.Height}";
                 var lx = Math.Clamp(br.Right + 8, 4, Math.Max(4, w - 150));
                 var ly = Math.Clamp(br.Bottom + 8, 4, Math.Max(4, h - 44));
-                DrawChip(hdc, label, lx, ly);
+                DrawChip(target, label, lx, ly);
             }
         }
 
         // 4. hints bar, bottom-center, hidden mid-drag
         if (!_dragging)
-            DrawHints(hdc, w, h);
+            DrawHints(target, w, h);
 
         SelectObject(_memDc, oldObj);
+
+        // 5. the single present
+        if (target != hdc)
+            BitBlt(hdc, 0, 0, w, h, target, 0, 0, SRCCOPY);
     }
 
     private static void DrawBorderRect(nint hdc, RECT rect, uint bgrColor, int thickness)
@@ -445,6 +465,8 @@ public sealed class Win32Overlay
             DestroyWindow(_hwnd);
             _hwnd = 0;
         }
+        if (_compositeBitmap != 0) { DeleteObject(_compositeBitmap); _compositeBitmap = 0; }
+        if (_compositeDc != 0) { DeleteDC(_compositeDc); _compositeDc = 0; }
         if (_dimmedBitmap != 0) { DeleteObject(_dimmedBitmap); _dimmedBitmap = 0; }
         if (_brightBitmap != 0) { DeleteObject(_brightBitmap); _brightBitmap = 0; }
         if (_memDc != 0) { DeleteDC(_memDc); _memDc = 0; }
