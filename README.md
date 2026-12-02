@@ -3,9 +3,8 @@
 *every capture deserves a caption*
 
 A native Windows screenshot tool that names your shots after what's in them.
-Inspired by [clevershot.app](https://clevershot.app/)'s smart naming, built
-for Windows the way Windows apps should be built: WinUI 3, a tray resident,
-no Electron, no cloud dependency, no subscription.
+Built for Windows the way Windows apps should be built: WinUI 3, a tray
+resident, no Electron, no cloud dependency, no subscription.
 
 ```
 stripe-pricing.png
