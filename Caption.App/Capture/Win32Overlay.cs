@@ -38,6 +38,7 @@ public sealed class Win32Overlay
     private RECT _selection;
     private bool _hasSelection;
     private WindowPicker.Hit? _hovered;
+    private WindowPicker.Hit? _pressedHit; // what the press started on — a click means "this window"
     private bool _finished;
 
     public event Action<Result>? Picked;
@@ -202,6 +203,7 @@ public sealed class Win32Overlay
                 if (_finished) return 0;
                 var (cx, cy) = UnpackMouse(lParam);
                 _dragging = true;
+                _pressedHit = _hovered;
                 _hovered = null;
                 _dragStart = new POINT { X = cx + _monitorBounds.Left, Y = cy + _monitorBounds.Top };
                 SetCapture(_hwnd);
@@ -255,9 +257,9 @@ public sealed class Win32Overlay
                     var origin = WindowPicker.HitTest(_windows, _dragStart.X, _dragStart.Y);
                     Finish(new Result { Rect = final, Window = origin });
                 }
-                else if (_hovered != null)
+                else if (_pressedHit != null)
                 {
-                    Finish(new Result { Rect = _hovered.Bounds, Window = _hovered });
+                    Finish(new Result { Rect = _pressedHit.Bounds, Window = _pressedHit });
                 }
                 else
                 {
