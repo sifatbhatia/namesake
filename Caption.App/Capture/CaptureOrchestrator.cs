@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices.WindowsRuntime;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Caption.App.Cards;
 using Caption.App.Naming;
 using Caption.App.Services;
@@ -18,7 +16,7 @@ public sealed class CaptureOrchestrator
     public static CaptureOrchestrator Instance { get; } = new();
 
     private readonly object _gate = new();
-    private List<OverlayWindow>? _activeOverlays;
+    private List<Win32Overlay>? _activeOverlays;
     private ScreenImage? _frame;
 
     /// <summary>Raised when a capture finished saving — args: path, base name. For the card and AI rename.</summary>
@@ -36,40 +34,45 @@ public sealed class CaptureOrchestrator
     /// <summary>Ctrl+Shift+2: freeze everything, drag an area or click a window.</summary>
     public void StartAreaCapture()
     {
+        DebugLog.Write("area-capture: start");
         lock (_gate)
         {
-            if (_activeOverlays != null) return;
+            if (_activeOverlays != null) { DebugLog.Write("area-capture: already active"); return; }
         }
 
         var frame = FreezeFrame.CaptureVirtualScreen();
-        if (frame == null) return; // locked workstation or secure desktop — fail quietly
+        if (frame == null) { DebugLog.Write("area-capture: freeze failed"); return; }
+        DebugLog.Write($"area-capture: frame {frame.Width}x{frame.Height} origin {frame.OriginX},{frame.OriginY}");
 
         var windows = WindowPicker.GetVisibleWindows(Environment.ProcessId);
         var monitors = FreezeFrame.GetMonitors();
         if (monitors.Count == 0) return;
 
-        var overlays = new List<OverlayWindow>();
+        // The foreground window is only honest before our overlays exist — capture
+        // it now, because once the overlay is up, WE are the foreground window.
+        var fg = WindowPicker.ForegroundInfo();
+
+        var overlays = Win32Overlay.Show(frame, monitors, windows);
+        foreach (var overlay in overlays)
+        {
+            overlay.Picked += result => OnPicked(result, frame, fg);
+            overlay.Cancelled += CloseOverlays;
+        }
         lock (_gate)
         {
             _activeOverlays = overlays;
             _frame = frame;
         }
+        DebugLog.Write($"area-capture: {overlays.Count} win32 overlay(s) up");
 
-        foreach (var monitor in monitors)
-        {
-            // Give each overlay exactly its monitor's slice of the frozen frame.
-            var slice = frame.Crop(monitor.Bounds.Left, monitor.Bounds.Top, monitor.Bounds.Width, monitor.Bounds.Height);
-            var bitmap = new WriteableBitmap(slice.Width, slice.Height);
-            using (var stream = bitmap.PixelBuffer.AsStream())
-                stream.Write(slice.Pixels, 0, slice.Pixels.Length);
-            bitmap.Invalidate();
-
-            var overlay = new OverlayWindow(monitor, windows, bitmap);
-            overlay.Picked += result => OnPicked(result, frame);
-            overlay.Cancelled += CloseOverlays;
-            overlays.Add(overlay);
-            overlay.Activate();
-        }
+        // Keyboard focus goes to the overlay under the cursor, so Esc and Enter
+        // land somewhere sensible even on multi-monitor setups.
+        GetCursorPos(out var pos);
+        var focused = overlays.FirstOrDefault(o =>
+            pos.X >= o.MonitorBounds.Left && pos.X < o.MonitorBounds.Right &&
+            pos.Y >= o.MonitorBounds.Top && pos.Y < o.MonitorBounds.Bottom) ?? overlays[0];
+        if (focused.Hwnd != 0)
+            SetForegroundWindow(focused.Hwnd);
     }
 
     /// <summary>Ctrl+Shift+1: the whole screen under the cursor, no questions.</summary>
@@ -93,18 +96,16 @@ public sealed class CaptureOrchestrator
         await FinishCaptureAsync(frame, monitor.Bounds, title, process);
     }
 
-    private void OnPicked(OverlayWindow.Result result, ScreenImage frame)
+    private void OnPicked(Win32Overlay.Result result, ScreenImage frame, (string? Title, string? ProcessName) foreground)
     {
+        // The overlay reports the window the capture started on; desktop drags
+        // and fullscreen grabs fall back to whatever had focus before we appeared.
         var title = result.Window?.Title;
         var process = result.Window?.ProcessName;
-
-        // Area drags still deserve the window's context: use whatever the drag started on,
-        // falling back to the window that had focus before the overlay appeared.
-        if (title == null)
+        if (string.IsNullOrEmpty(title) || title == "Caption overlay")
         {
-            var fg = WindowPicker.ForegroundInfo();
-            title = fg.Title;
-            process ??= fg.ProcessName;
+            title = foreground.Title;
+            process ??= foreground.ProcessName;
         }
 
         CloseOverlays();
@@ -113,7 +114,7 @@ public sealed class CaptureOrchestrator
 
     private void CloseOverlays()
     {
-        List<OverlayWindow>? overlays;
+        List<Win32Overlay>? overlays;
         lock (_gate)
         {
             overlays = _activeOverlays;
@@ -129,6 +130,7 @@ public sealed class CaptureOrchestrator
 
     private async Task FinishCaptureAsync(ScreenImage frame, Native.NativeMethods.RECT rect, string? windowTitle, string? processName)
     {
+        DebugLog.Write($"finish: crop {rect.Width}x{rect.Height} at {rect.Left},{rect.Top} title={windowTitle}");
         try
         {
             var crop = frame.Crop(rect.Left, rect.Top, rect.Width, rect.Height);
@@ -153,6 +155,7 @@ public sealed class CaptureOrchestrator
             var baseName = HeuristicNamer.Name(context);
 
             var saved = await StorageService.SaveAsync(crop, baseName);
+            DebugLog.Write($"finish: saved {saved.Path}");
 
             if (settings.AutoCopy)
                 await ClipboardService.CopyImageAsync(crop);
@@ -171,10 +174,11 @@ public sealed class CaptureOrchestrator
 
             CaptureFinished?.Invoke(outcome);
         }
-        catch
+        catch (Exception ex)
         {
             // A capture should never crash the app. Worst case the pixels are gone
             // and the user retakes it — loud failures here would be worse.
+            DebugLog.Write($"finish: ERROR {ex.GetType().Name}: {ex.Message}");
         }
     }
 }

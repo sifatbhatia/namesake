@@ -5,6 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Border x:Name="Card"
+            Width="368"
+            VerticalAlignment="Top"
             Background="#F2232220"
             BorderBrush="#413F3A" BorderThickness="1"
             CornerRadius="12"

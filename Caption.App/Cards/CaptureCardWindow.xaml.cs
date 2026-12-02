@@ -24,8 +24,19 @@ public sealed partial class CaptureCardWindow : Window
 
     public static void Show(CaptureOrchestrator.CaptureOutcome outcome)
     {
+        // The card is a notification, not an interruption: the user is mid-flow in
+        // another app, so focus goes straight back where it came from. Clicking the
+        // card is always there for the rename-it-yourself case.
+        var previousForeground = GetForegroundWindow();
         var card = new CaptureCardWindow(outcome);
         card.Activate();
+        if (previousForeground != 0)
+        {
+            card.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                SetForegroundWindow(previousForeground);
+            });
+        }
     }
 
     private CaptureCardWindow(CaptureOrchestrator.CaptureOutcome outcome)
@@ -64,8 +75,12 @@ public sealed partial class CaptureCardWindow : Window
         };
         _dismissTimer.Start();
 
-        // Any interaction means the user is working with the card — hold the dismiss.
+        // Hovering the card holds the countdown; leaving lets it breathe again.
         Card.PointerEntered += (_, _) => _dismissTimer.Stop();
+        Card.PointerExited += (_, _) =>
+        {
+            if (!_dirty) _dismissTimer.Start();
+        };
     }
 
     private FrameworkElement RootGrid() => Card;
@@ -81,9 +96,8 @@ public sealed partial class CaptureCardWindow : Window
         else work = new RECT { Left = 0, Top = 0, Right = 1920, Bottom = 1080 };
 
         var scale = RootGrid().XamlRoot?.RasterizationScale ?? 1.0;
-        var widthPx = (int)(Card.ActualWidth * scale);
-        var heightPx = (int)(Card.ActualHeight * scale);
-        if (widthPx <= 0) widthPx = (int)(CardWidthDips * scale);
+        var widthPx = (int)Math.Round(Math.Max(Card.ActualWidth, CardWidthDips) * scale);
+        var heightPx = (int)Math.Round(Math.Max(Card.ActualHeight, 100) * scale);
 
         const int margin = 14;
         var x = work.Right - widthPx - margin;

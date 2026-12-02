@@ -239,6 +239,16 @@ public static class NativeMethods
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetWindowPos(nint hWnd, nint hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
+    public static readonly nint HWND_TOPMOST = -1;
+    public const uint SWP_NOSIZE = 0x0001;
+    public const uint SWP_NOMOVE = 0x0002;
+    public const uint SWP_NOACTIVATE = 0x0010;
+    public const uint SWP_SHOWWINDOW = 0x0040;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool PostMessageW(nint hWnd, uint msg, nint wParam, nint lParam);
 
     [DllImport("kernel32.dll")] public static extern nint GetModuleHandleW(nint lpModuleName);
@@ -290,4 +300,79 @@ public static class NativeMethods
             return null;
         }
     }
+
+    // ---- overlay surface additions ----
+
+    public const int WS_EX_TOPMOST = 0x00000008;
+    public const int WS_POPUP = unchecked((int)0x80000000);
+    public const int WS_VISIBLE = 0x10000000;
+    public const int DT_CALCRECT = 0x00000400;
+    public const int TRANSPARENT_BK = 1;
+    public const int IDC_CROSS = 32515;
+
+    public const int WM_PAINT = 0x000F;
+    public const int WM_ERASEBKGND = 0x0014;
+    public const int WM_LBUTTONDOWN = 0x0201;
+    public const int WM_MOUSEMOVE = 0x0200;
+    public const int WM_KEYDOWN = 0x0100;
+    public const int WM_CLOSE = 0x0010;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PAINTSTRUCT
+    {
+        public nint hdc;
+        public int fErase;
+        public RECT rcPaint;
+        public int fRestore;
+        public int fIncUpdate;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)] public byte[] rgbReserved;
+    }
+
+    [DllImport("user32.dll")] public static extern nint BeginPaint(nint hWnd, out PAINTSTRUCT lpPaint);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool EndPaint(nint hWnd, ref PAINTSTRUCT lpPaint);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool InvalidateRect(nint hWnd, nint lpRect, [MarshalAs(UnmanagedType.Bool)] bool bErase);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool UpdateWindow(nint hWnd);
+
+    [DllImport("user32.dll")] public static extern int FillRect(nint hDC, ref RECT lprc, nint hbr);
+    [DllImport("user32.dll")] public static extern int FrameRect(nint hDC, ref RECT lprc, nint hbr);
+    [DllImport("gdi32.dll")] public static extern nint CreateSolidBrush(uint color);
+
+    [DllImport("gdi32.dll")]
+    public static extern nint CreateDIBSection(nint hdc, ref BITMAPINFO pbmi, uint usage, out nint ppvBits, nint hSection, uint offset);
+
+    [DllImport("user32.dll")]
+    public static extern int DrawTextW(nint hdc, [MarshalAs(UnmanagedType.LPWStr)] string lpchText, int cchText, ref RECT lprc, uint format);
+
+    [DllImport("gdi32.dll")] public static extern int SetBkMode(nint hdc, int mode);
+    [DllImport("gdi32.dll")] public static extern uint SetTextColor(nint hdc, uint color);
+
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+    public static extern nint CreateFontW(int cHeight, int cWidth, int cEscapement, int cOrientation,
+        int cWeight, uint bItalic, uint bUnderline, uint bStrikeOut, uint iCharSet, uint iOutPrecision,
+        uint iClipPrecision, uint iQuality, uint iPitchAndFamily, string pszFaceName);
+
+    [DllImport("user32.dll")] public static extern nint SetCapture(nint hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")] public static extern nint LoadCursorW(nint hInstance, nint lpCursorName);
+
+    /// <summary>Cascade a little structure: client x/y packed into an lParam, signed.</summary>
+    public static (int X, int Y) UnpackMouse(nint lParam)
+    {
+        var value = unchecked((int)(long)lParam);
+        return ((short)(value & 0xFFFF), (short)((value >> 16) & 0xFFFF));
+    }
+
 }

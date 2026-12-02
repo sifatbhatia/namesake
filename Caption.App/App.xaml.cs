@@ -14,6 +14,7 @@ public partial class App : Application
     public static Microsoft.UI.Dispatching.DispatcherQueue DispatcherQueue { get; private set; } = null!;
 
     private static Mutex? _instanceMutex;
+    private Window? _anchor;
     private NativeWindow? _nativeWindow;
     private HotkeyService? _hotkeys;
     private TrayService? _tray;
@@ -35,6 +36,17 @@ public partial class App : Application
 
         DispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
 
+        // WinUI 3 ends the process when the last XAML window closes — fine for a
+        // windowed app, fatal for a tray resident whose windows come and go. The
+        // anchor window never shows and never closes, so the runtime stays alive
+        // no matter how many cards open and shut.
+        _anchor = new Window { Title = "Caption anchor" };
+        _anchor.Activate();
+        var anchorHwnd = WinRT.Interop.WindowNative.GetWindowHandle(_anchor);
+        ShowWindow(anchorHwnd, 0 /*SW_HIDE*/);
+        Native.NativeWindowExStyle.Set(anchorHwnd,
+            NativeMethods.GetWindowLongW(anchorHwnd, NativeMethods.GWL_EXSTYLE) | NativeMethods.WS_EX_TOOLWINDOW);
+
         SettingsService.Instance.Load();
 
         _nativeWindow = new NativeWindow();
@@ -44,6 +56,11 @@ public partial class App : Application
         // Hidden verification path: caption.exe --selftest <folder> captures the
         // screen, names it and saves — no UI, no card. Used by the smoke test.
         var cmdline = Environment.GetCommandLineArgs();
+        if (Array.IndexOf(cmdline, "--capture-area") >= 0)
+        {
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High,
+                () => CaptureOrchestrator.Instance.StartAreaCapture());
+        }
         var idx = Array.IndexOf(cmdline, "--selftest");
         if (idx >= 0)
         {
@@ -90,6 +107,9 @@ public partial class App : Application
         DispatcherQueue.TryEnqueue(() => Exit());
         Environment.Exit(0);
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool ShowWindow(nint hWnd, int nCmdShow);
 
     private static void WriteSelfTestResult(string text)
     {
