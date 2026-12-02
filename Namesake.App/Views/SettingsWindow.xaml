@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Namesake.App.Views.SettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Background="#1A1918">
+        <ScrollViewer Padding="36,28" MaxWidth="640">
+            <StackPanel Spacing="26">
+
+                <!-- Header -->
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Namesake" FontSize="26" FontWeight="SemiBold" Foreground="#EFEBDF" />
+                    <TextBlock Text="screenshots that name themselves"
+                               FontFamily="Cascadia Mono" FontSize="12" Foreground="#6E6C65" />
+                </StackPanel>
+
+                <!-- Capture -->
+                <StackPanel Spacing="12">
+                    <TextBlock Text="capture" FontFamily="Cascadia Mono" FontSize="12" Foreground="#8DB8E8" />
+
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="save folder" FontSize="13.5" Foreground="#D6D3C8" />
+                            <TextBlock x:Name="FolderLabel" FontFamily="Cascadia Mono" FontSize="11.5"
+                                       Foreground="#6E6C65" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource QuietButtonStyle}" Click="PickFolder_Click">
+                            <TextBlock FontFamily="Cascadia Mono" FontSize="12" Foreground="#8DB8E8">change…</TextBlock>
+                        </Button>
+                    </Grid>
+
+                    <ToggleSwitch x:Name="AutoCopyToggle" Header="copy every capture to the clipboard"
+                                  OnContent="" OffContent="" Toggled="Setting_Toggled" />
+                    <ToggleSwitch x:Name="CardToggle" Header="show the card after a capture"
+                                  OnContent="" OffContent="" Toggled="Setting_Toggled" />
+
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="naming style" FontSize="13.5" Foreground="#D6D3C8" VerticalAlignment="Center" />
+                        <ComboBox x:Name="StylePicker" Grid.Column="1" MinWidth="180" SelectionChanged="Setting_Toggled">
+                            <ComboBoxItem Content="clean — stripe-pricing.png" Tag="Clean" />
+                            <ComboBoxItem Content="dated — 2026-12-01-stripe-pricing.png" Tag="Dated" />
+                        </ComboBox>
+                    </Grid>
+
+                    <StackPanel Spacing="3" Margin="0,4,0,0">
+                        <TextBlock FontFamily="Cascadia Mono" FontSize="11.5" Foreground="#6E6C65">ctrl+shift+2 — capture an area or a window</TextBlock>
+                        <TextBlock FontFamily="Cascadia Mono" FontSize="11.5" Foreground="#6E6C65">ctrl+shift+1 — capture the whole screen</TextBlock>
+                    </StackPanel>
+                </StackPanel>
+
+                <Rectangle Height="1" Fill="#302E2B" />
+
+                <!-- Naming -->
+                <StackPanel Spacing="12">
+                    <TextBlock Text="naming" FontFamily="Cascadia Mono" FontSize="12" Foreground="#8DB8E8" />
+
+                    <ToggleSwitch x:Name="OcrToggle" Header="read text off the screen for names (on-device, free)"
+                                  OnContent="" OffContent="" Toggled="Setting_Toggled" />
+                </StackPanel>
+
+                <Rectangle Height="1" Fill="#302E2B" />
+
+                <!-- AI naming -->
+                <StackPanel Spacing="12">
+                    <TextBlock Text="clever names — bring your own key" FontFamily="Cascadia Mono" FontSize="12" Foreground="#8DB8E8" />
+                    <TextBlock Text="optional. names stay on this machine until you turn this on; with it on, captures (or just their text) go to the provider you pick, using your own key."
+                               FontSize="12" Foreground="#6E6C65" TextWrapping="Wrap" />
+
+                    <ToggleSwitch x:Name="AiToggle" Header="smarter names with AI"
+                                  OnContent="" OffContent="" Toggled="Setting_Toggled" />
+
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="provider" FontSize="13.5" Foreground="#D6D3C8" VerticalAlignment="Center" />
+                        <ComboBox x:Name="ProviderPicker" Grid.Column="1" MinWidth="180" SelectionChanged="Provider_Changed">
+                            <ComboBoxItem Content="OpenAI" Tag="openai" />
+                            <ComboBoxItem Content="Anthropic" Tag="anthropic" />
+                            <ComboBoxItem Content="Google Gemini" Tag="gemini" />
+                        </ComboBox>
+                    </Grid>
+
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="api key" FontSize="13.5" Foreground="#D6D3C8" />
+                            <TextBlock x:Name="KeyState" FontFamily="Cascadia Mono" FontSize="11.5" Foreground="#6E6C65" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource QuietButtonStyle}" Click="SetKey_Click">
+                            <TextBlock FontFamily="Cascadia Mono" FontSize="12" Foreground="#8DB8E8">set…</TextBlock>
+                        </Button>
+                    </Grid>
+
+                    <ToggleSwitch x:Name="AiImageToggle" Header="send the image itself (off = text only, more private)"
+                                  OnContent="" OffContent="" Toggled="Setting_Toggled" />
+                </StackPanel>
+
+                <Rectangle Height="1" Fill="#302E2B" />
+
+                <!-- Startup -->
+                <StackPanel Spacing="12">
+                    <TextBlock Text="system" FontFamily="Cascadia Mono" FontSize="12" Foreground="#8DB8E8" />
+                    <ToggleSwitch x:Name="StartupToggle" Header="run Namesake when Windows starts"
+                                  OnContent="" OffContent="" Toggled="Startup_Toggled" />
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

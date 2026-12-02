@@ -1,7 +1,0 @@
-<Solution>
-  <Project Path="Caption.App/Caption.App.csproj">
-    <Platform Project="x86" />
-  </Project>
-  <Project Path="Caption.Core.Tests/Caption.Core.Tests.csproj" />
-  <Project Path="Caption.Core/Caption.Core.csproj" />
-</Solution>

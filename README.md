@@ -1,6 +1,6 @@
-# Caption
+# Namesake
 
-*every capture deserves a caption*
+> **namesake** *(noun)* — a person or thing having the same name as another.
 
 A native Windows screenshot tool that names your shots after what's in them.
 Built for Windows the way Windows apps should be built: WinUI 3, a tray
@@ -25,7 +25,7 @@ Screenshot 2026-12-01 171547.png
 
 **Ctrl+Shift+2** freezes the screen. Drag an area, or click a window to grab
 it whole. **Ctrl+Shift+1** takes the screen under the cursor, no questions.
-Either way the shot is cropped, read, named, saved to `Pictures\Caption` and
+Either way the shot is cropped, read, named, saved to `Pictures\Namesake` and
 copied to the clipboard before you've moved the mouse — and a small card
 appears bottom-right with the result, in case you want to rename it, copy
 the text out of it, or open the folder. Left alone, the card fades away
@@ -46,7 +46,7 @@ with `Windows.Media.Ocr`, which ships with Windows and runs on-device; the
 process name breaks ties. Nothing is bundled, nothing leaves the machine,
 nothing costs anything.
 
-**Clever, optional, your own key.** Point Caption at your own OpenAI,
+**Clever, optional, your own key.** Point Namesake at your own OpenAI,
 Anthropic or Gemini key and captures can be renamed semantically — the model
 sees a small JPEG of the shot and suggests what it's really about. Off by
 default. Keys live in the Windows Credential Vault, never in files, never
@@ -71,18 +71,18 @@ label, one sky-blue accent `#8DB8E8`.
 ## Project layout
 
 ```
-Caption.App          WinUI 3 app — tray resident, the interface is hotkeys
-  Capture/             freeze-frame, the Win32 overlay, window hit-testing
-  Cards/               the post-capture card
-  Naming/              OCR service
-  Services/            hotkeys, tray, settings, storage, clipboard, vault
-  Native/              all Win32/GDI interop in one place
-Caption.Core         pure .NET naming engine — no UI, no Win32, fully tested
-  Slugger              text → stripe-pricing
-  PiiFilter            emails, keys, cards, phones — always stripped
-  WindowTitleParser    browser/terminal/document title idioms
-  HeuristicNamer       title first, then OCR, then process, then timestamp
-Caption.Core.Tests   45 tests of real-world window titles and adversarial text
+Namesake.App          WinUI 3 app — tray resident, the interface is hotkeys
+  Capture/              freeze-frame, the Win32 overlay, window hit-testing
+  Cards/                the post-capture card
+  Naming/               OCR service
+  Services/             hotkeys, tray, settings, storage, clipboard, vault
+  Native/               all Win32/GDI interop in one place
+Namesake.Core         pure .NET naming engine — no UI, no Win32, fully tested
+  Slugger               text → stripe-pricing
+  PiiFilter             emails, keys, cards, phones — always stripped
+  WindowTitleParser     browser/terminal/document title idioms
+  HeuristicNamer        title first, then OCR, then process, then timestamp
+Namesake.Core.Tests   45 tests of real-world window titles and adversarial text
 ```
 
 ## Building and running
@@ -90,14 +90,14 @@ Caption.Core.Tests   45 tests of real-world window titles and adversarial text
 Requires .NET 10 and the [winapp CLI](https://github.com/microsoft/winappCli).
 
 ```
-dotnet build Caption.App/Caption.App.csproj
-cd Caption.App && winapp run . --detach
+dotnet build Namesake.App/Namesake.App.csproj
+cd Namesake.App && winapp run . --detach
 ```
 
 Tests:
 
 ```
-dotnet test Caption.Core.Tests/Caption.Core.Tests.csproj
+dotnet test Namesake.Core.Tests/Namesake.Core.Tests.csproj
 ```
 
 ## Settings

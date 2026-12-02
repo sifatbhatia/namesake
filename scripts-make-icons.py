@@ -1,9 +1,9 @@
-"""Generates Caption's placeholder icons: sky-blue selection corners on warm
-charcoal with a caption line underneath — the capture and its name."""
+"""Generates Namesake's placeholder icons: sky-blue selection corners on warm
+charcoal with a namesake line underneath — the capture and its name."""
 from PIL import Image, ImageDraw
 import os
 
-OUT = os.path.expanduser("~/projects/caption/Caption.App/Assets")
+OUT = os.path.expanduser("~/projects/namesake/Namesake.App/Assets")
 os.makedirs(OUT, exist_ok=True)
 
 CHARCOAL = (26, 25, 24, 255)      # PfBg #1A1918
@@ -35,7 +35,7 @@ def glyph(size):
         vy0 = cy if dy > 0 else cy - arm
         d.rectangle([cx - w / 2, vy0, cx + w / 2, vy0 + arm], fill=ACCENT)
 
-    # caption line — the name, in warm ink, centered beneath
+    # namesake line — the name, in warm ink, centered beneath
     lw = 96 * s
     lx0 = (size - lw) / 2
     ly = 200 * s

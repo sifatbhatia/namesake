@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="Namesake.App.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Fluent 2 shell wearing Frange's calm: warm ink on soft charcoal, one sky-blue accent. -->
+            <SolidColorBrush x:Key="CapCanvas" Color="#121110" />
+            <SolidColorBrush x:Key="CapBg" Color="#1A1918" />
+            <SolidColorBrush x:Key="CapRaised" Color="#232220" />
+            <SolidColorBrush x:Key="CapOverlay" Color="#2B2A27" />
+            <SolidColorBrush x:Key="CapBorder" Color="#302E2B" />
+            <SolidColorBrush x:Key="CapBorderStrong" Color="#413F3A" />
+            <SolidColorBrush x:Key="CapText" Color="#D6D3C8" />
+            <SolidColorBrush x:Key="CapTextBright" Color="#EFEBDF" />
+            <SolidColorBrush x:Key="CapTextDim" Color="#9A978D" />
+            <SolidColorBrush x:Key="CapTextFaint" Color="#6E6C65" />
+            <SolidColorBrush x:Key="CapAccent" Color="#8DB8E8" />
+            <SolidColorBrush x:Key="CapError" Color="#E07B6A" />
+
+            <FontFamily x:Key="CapMono">Cascadia Mono</FontFamily>
+
+            <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#5F87B0" />
+
+            <!-- A button that looks like text: quiet actions, icon-only buttons. -->
+            <Style x:Key="QuietButtonStyle" TargetType="Button">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <ContentPresenter
+                                x:Name="Content"
+                                Padding="{TemplateBinding Padding}"
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                Background="Transparent">
+                                <ContentPresenter.OpacityTransition>
+                                    <ScalarTransition Duration="0:0:0.15" />
+                                </ContentPresenter.OpacityTransition>
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Content.Opacity" Value="0.8" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Content.Opacity" Value="0.6" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="Content.Opacity" Value="0.4" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </ContentPresenter>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
